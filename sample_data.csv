@@ -1,0 +1,9 @@
+date,service,region,tag,cost,utilization
+2026-01-01,EC2,us-east-1,Development,10000,45
+2026-01-01,S3,ap-south-1,Production,5000,80
+2026-01-01,DynamoDB,ap-southeast-1,Testing,6000,60
+2026-01-01,EC2,us-east-1,Production,10000,40
+2026-02-01,S3,ap-south-1,Development,5000,85
+2026-02-01,DynamoDB,ap-southeast-1,Testing,7000,65
+2026-02-01,EC2,us-east-1,Development,12000,45
+2026-02-01,S3,ap-south-1,Production,5000,80
