@@ -13,6 +13,8 @@ from flask import (
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
+import aws_store
+
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 DATABASE = os.path.join(BASE_DIR, "database.db")
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
@@ -65,12 +67,6 @@ def init_db():
             password_hash TEXT NOT NULL
         )
     """)
-    db.execute(
-        "INSERT OR IGNORE INTO users (email, password_hash) VALUES (?, ?)",
-        ("user@example.com", generate_password_hash("user123"))
-    )
-    db.commit()
-    
     db.execute("""
         CREATE TABLE IF NOT EXISTS cloud_data (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -352,6 +348,13 @@ def upload():
         """, [(session["user_id"], *row) for row in rows])
         db.commit()
         flash(f"Successfully imported {len(rows)} records. Dashboard updated.", "success")
+        try:
+            uploaded.stream.seek(0)
+            aws_store.save_upload(session["user_id"], uploaded.stream.read(), rows)
+            flash("Saved a copy to S3 and DynamoDB.", "success")
+        except Exception:
+            app.logger.exception("AWS save failed")
+            flash("Dashboard updated, but saving to AWS failed. Check the terminal.", "error")
     except ValueError as exc:
         get_db().rollback()
         flash(str(exc), "error")
