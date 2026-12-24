@@ -1,0 +1,4 @@
+{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Resource":"*","Action":[
+"ec2:DescribeInstances","rds:DescribeDBInstances","s3:ListAllMyBuckets","s3:GetBucketLocation",
+"dynamodb:ListTables","dynamodb:DescribeTable","lambda:ListFunctions",
+"cloudwatch:GetMetricStatistics","pricing:GetProducts"]}]}
