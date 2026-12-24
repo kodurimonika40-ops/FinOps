@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinOps | Login</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login-body">
+  <main class="login-shell">
+    <section class="login-card">
+      <div class="brand-mark">F</div>
+      <p class="eyebrow">CLOUD SPEND INTELLIGENCE</p>
+      <h1>Welcome back</h1>
+      <p class="muted">Sign in to review your cloud spending and utilization.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert {{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('login') }}">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" placeholder="admin@example.com" required autocomplete="username">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" placeholder="Enter your password" required autocomplete="current-password">
+        <button class="primary-btn full-btn" type="submit">Sign in</button>
+      </form>
+
+      <div class="demo-note">
+        <strong>Demo login</strong>
+        <span>Email: admin@example.com</span>
+        <span>Password: admin123</span>
+      </div>
+    </section>
+    <p class="login-footer">FinOps Dashboard · Academic prototype</p>
+  </main>
+</body>
+</html>
