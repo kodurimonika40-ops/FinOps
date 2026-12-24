@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinOps Calculator</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,sans-serif;max-width:900px;margin:auto;padding:16px}
+label{display:inline-block;margin:0 8px 8px 0;font-size:13px}
+select,input,button{display:block;padding:6px;font:inherit}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+td,th{border-bottom:1px solid #8886;padding:6px;text-align:left}
+</style>
+<h2>FinOps Pricing Calculator</h2>
+<label>Region<select id="region"><option value="0">Mumbai (ap-south-1)</option><option value="1">N. Virginia (us-east-1)</option></select></label>
+<label>Service<select id="service"></select></label>
+<label>Type<select id="type"></select></label>
+<label>Name<input id="name" placeholder="web-server"></label>
+<label><span id="qlabel"></span><input id="qty" type="number" min="0"></label>
+<label>Price in USD (<span id="unit"></span>)<input id="price" type="number" step="any" min="0"></label>
+<button id="add">Add resource</button>
+<p>Utilization is simulated and refreshes in <b id="timer">30</b>s. ₹<input id="fx" type="number" value="92.4" style="display:inline;width:70px"> per USD</p>
+<div style="overflow-x:auto"><table>
+<thead><tr><th>Name</th><th>Service</th><th>Region</th><th>Used</th><th>Remaining</th><th>Cost/month</th><th>Idle cost</th><th>Advice</th><th></th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<h3 id="total"></h3>
+<script>
+// price per unit: [Mumbai, N. Virginia]. Verify on aws.amazon.com pricing pages.
+const S={
+ EC2:{q:"Hours per month",d:730,u:"per hour",t:{"t2.micro":[.0124,.0116],"t3.micro":[.0112,.0104],"t3.small":[.0224,.0208],"t3.medium":[.0448,.0416],"m5.large":[.101,.096]}},
+ RDS:{q:"Hours per month",d:730,u:"per hour",t:{"db.t3.micro (MySQL)":[.025,.017]}},
+ S3:{q:"Storage in GB",d:100,u:"per GB-month",t:{"Standard":[.025,.023]}},
+ DynamoDB:{q:"Million writes per month",d:10,u:"per million",t:{"On-demand writes":[.71,.625]}},
+ Lambda:{q:"Million requests per month",d:5,u:"per million, 128 MB, 200 ms",t:{"x86":[.6167,.6167]}}
+};
+const $=id=>document.getElementById(id), list=[];
+const opts=(el,a)=>el.replaceChildren(...a.map(x=>new Option(x)));
+function setType(){const s=S[$("service").value];$("price").value=s.t[$("type").value][$("region").value]}
+function setService(){const s=S[$("service").value];opts($("type"),Object.keys(s.t));$("qlabel").textContent=s.q;$("unit").textContent=s.u;$("qty").value=s.d;setType()}
+opts($("service"),Object.keys(S));setService();
+$("service").onchange=setService;$("type").onchange=$("region").onchange=setType;
+$("add").onclick=()=>{
+ const service=$("service").value;
+ list.push({service,type:$("type").value,name:$("name").value||service+"-"+(list.length+1),
+  region:["ap-south-1","us-east-1"][$("region").value],usd:+$("qty").value*+$("price").value,use:20+Math.random()*60});
+ draw();
+};
+function draw(){
+ let total=0,idle=0;
+ $("rows").replaceChildren(...list.map((r,i)=>{
+  const cost=r.usd*$("fx").value, waste=cost*(1-r.use/100), tr=document.createElement("tr");
+  total+=cost;idle+=waste;
+  [r.name,r.service+" "+r.type,r.region,r.use.toFixed(1)+"%",(100-r.use).toFixed(1)+"%","₹"+cost.toFixed(2),"₹"+waste.toFixed(2),
+   r.use<30?"Downsize":r.use>80?"Scale up":"OK"].forEach(v=>tr.insertCell().textContent=v);
+  const b=document.createElement("button");b.textContent="Remove";b.onclick=()=>{list.splice(i,1);draw()};
+  tr.insertCell().append(b);return tr;
+ }));
+ $("total").textContent=`Total ₹${total.toFixed(2)} per month · Idle ₹${idle.toFixed(2)}`;
+}
+$("fx").oninput=draw;
+let t=30;
+setInterval(()=>{
+ if(--t<=0){t=30;list.forEach(r=>r.use=Math.min(95,Math.max(5,r.use+Math.random()*16-8)));draw()}
+ $("timer").textContent=t;
+},1000);
+draw();
+</script>
